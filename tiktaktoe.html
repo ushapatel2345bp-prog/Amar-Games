@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Glowing Tic Tac Toe</title>
+  <style>
+    /* ===== Body & Centering ===== */
+    body {
+      display: flex;
+      justify-content: center;  /* horizontal center */
+      align-items: center;      /* vertical center */
+      height: 100vh;            /* full screen height */
+      margin: 0;
+      background-color: #111;
+      font-family: 'Arial', sans-serif;
+      color: #fff;
+      overflow: hidden;
+      flex-direction: column;
+    }
+
+    h1 {
+      margin-bottom: 20px;
+      text-shadow: 0 0 10px #0ff, 0 0 20px #0ff, 0 0 30px #0ff;
+    }
+
+    .message {
+      font-size: 1.2rem;
+      margin-bottom: 10px;
+      text-shadow: 0 0 5px #0ff;
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 100px);
+      grid-template-rows: repeat(3, 100px);
+      gap: 10px;
+      position: relative;
+    }
+
+    .cell {
+      background-color: #222;
+      border: 2px solid #555;
+      font-size: 2.5rem;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      transition: all 0.3s;
+      color: #0ff;
+      text-shadow: 0 0 5px #0ff;
+    }
+
+    .cell:hover {
+      box-shadow: 0 0 15px #0ff;
+    }
+
+    button {
+      margin-top: 20px;
+      padding: 10px 20px;
+      font-size: 1rem;
+      cursor: pointer;
+      background-color: #0ff;
+      border: none;
+      color: #111;
+      font-weight: bold;
+      border-radius: 5px;
+      box-shadow: 0 0 10px #0ff;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      box-shadow: 0 0 20px #0ff;
+    }
+
+    .line {
+      position: absolute;
+      background-color: #ff0;
+      transform-origin: left;
+      z-index: 10;
+    }
+
+    canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      z-index: 1000;
+    }
+  </style>
+</head>
+<body>
+  <h1>Glowing Tic Tac Toe</h1>
+  <div class="message" id="message">Player X's turn</div>
+  <div class="board" id="board">
+    <div class="cell" data-index="0"></div>
+    <div class="cell" data-index="1"></div>
+    <div class="cell" data-index="2"></div>
+    <div class="cell" data-index="3"></div>
+    <div class="cell" data-index="4"></div>
+    <div class="cell" data-index="5"></div>
+    <div class="cell" data-index="6"></div>
+    <div class="cell" data-index="7"></div>
+    <div class="cell" data-index="8"></div>
+  </div>
+  <button id="reset">Restart Game</button>
+
+  <canvas id="canvas"></canvas>
+
+  <script>
+    const board = document.getElementById('board');
+    const cells = document.querySelectorAll('.cell');
+    const message = document.getElementById('message');
+    const resetBtn = document.getElementById('reset');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    let currentPlayer = 'X';
+    let boardState = ['', '', '', '', '', '', '', '', ''];
+    let gameActive = true;
+
+    const winningConditions = [
+      [0,1,2],[3,4,5],[6,7,8],
+      [0,3,6],[1,4,7],[2,5,8],
+      [0,4,8],[2,4,6]
+    ];
+
+    function handleCellClick(e) {
+      const index = e.target.getAttribute('data-index');
+      if (boardState[index] !== '' || !gameActive) return;
+
+      boardState[index] = currentPlayer;
+      e.target.textContent = currentPlayer;
+
+      checkWinner();
+      if(gameActive){
+        currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+        message.textContent = `Player ${currentPlayer}'s turn`;
+      }
+    }
+
+    function checkWinner() {
+      let roundWon = false;
+      let winLine = null;
+      for (let condition of winningConditions) {
+        const [a,b,c] = condition;
+        if (boardState[a] && boardState[a] === boardState[b] && boardState[a] === boardState[c]) {
+          roundWon = true;
+          winLine = condition;
+          break;
+        }
+      }
+
+      if (roundWon) {
+        gameActive = false;
+        message.textContent = `Player ${currentPlayer} wins!`;
+        drawWinningLine(winLine);
+        fireworks();
+        return;
+      }
+
+      if (!boardState.includes('')) {
+        gameActive = false;
+        message.textContent = `It's a tie!`;
+      }
+    }
+
+    function drawWinningLine(winLine) {
+      const line = document.createElement('div');
+      line.classList.add('line');
+      const cellSize = 100 + 10; // cell + gap
+      let [a,b,c] = winLine;
+
+      if (a === 0 && b === 1 && c === 2) {
+        line.style.width = '320px';
+        line.style.height = '5px';
+        line.style.top = '50px';
+        line.style.left = '0px';
+      } else if (a === 3 && b === 4 && c === 5) {
+        line.style.width = '320px';
+        line.style.height = '5px';
+        line.style.top = '160px';
+        line.style.left = '0px';
+      } else if (a === 6 && b === 7 && c === 8) {
+        line.style.width = '320px';
+        line.style.height = '5px';
+        line.style.top = '270px';
+        line.style.left = '0px';
+      } else if (a === 0 && b === 3 && c === 6) {
+        line.style.width = '5px';
+        line.style.height = '320px';
+        line.style.top = '0px';
+        line.style.left = '50px';
+      } else if (a === 1 && b === 4 && c === 7) {
+        line.style.width = '5px';
+        line.style.height = '320px';
+        line.style.top = '0px';
+        line.style.left = '160px';
+      } else if (a === 2 && b === 5 && c === 8) {
+        line.style.width = '5px';
+        line.style.height = '320px';
+        line.style.top = '0px';
+        line.style.left = '270px';
+      } else if (a === 0 && b === 4 && c === 8) {
+        line.style.width = '340px';
+        line.style.height = '5px';
+        line.style.top = '0px';
+        line.style.left = '0px';
+        line.style.transform = 'rotate(45deg)';
+      } else if (a === 2 && b === 4 && c === 6) {
+        line.style.width = '340px';
+        line.style.height = '5px';
+        line.style.top = '0px';
+        line.style.left = '0px';
+        line.style.transform = 'rotate(-45deg)';
+      }
+
+      line.style.backgroundColor = '#ff0';
+      line.style.boxShadow = '0 0 20px #ff0, 0 0 40px #ff0';
+      board.appendChild(line);
+    }
+
+    resetBtn.addEventListener('click', resetGame);
+    cells.forEach(cell => cell.addEventListener('click', handleCellClick));
+
+    function resetGame() {
+      boardState = ['', '', '', '', '', '', '', '', ''];
+      cells.forEach(cell => cell.textContent = '');
+      const lines = document.querySelectorAll('.line');
+      lines.forEach(line => line.remove());
+      currentPlayer = 'X';
+      gameActive = true;
+      message.textContent = `Player ${currentPlayer}'s turn`;
+    }
+
+    // Fireworks Effect
+    let particles = [];
+    function fireworks() {
+      for(let i=0;i<100;i++){
+        particles.push({
+          x: canvas.width/2,
+          y: canvas.height/2,
+          vx: Math.random()*6-3,
+          vy: Math.random()*-6-3,
+          alpha: 1,
+          color: `hsl(${Math.random()*360},100%,50%)`
+        });
+      }
+      animate();
+    }
+
+    function animate() {
+      ctx.fillStyle = 'rgba(0,0,0,0.2)';
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+
+      particles.forEach((p,i)=>{
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = p.alpha;
+        ctx.beginPath();
+        ctx.arc(p.x,p.y,3,0,Math.PI*2);
+        ctx.fill();
+
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.05;
+        p.alpha -= 0.02;
+
+        if(p.alpha <= 0){
+          particles.splice(i,1);
+        }
+      });
+
+      if(particles.length > 0){
+        requestAnimationFrame(animate);
+      } else {
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+      }
+    }
+
+    window.addEventListener('resize', ()=>{
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    });
+  </script>
+</body>
+</html>
